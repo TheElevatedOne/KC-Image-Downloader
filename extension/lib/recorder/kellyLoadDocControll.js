@@ -597,15 +597,24 @@ KellyLoadDocControll.threadDefaults = {
     pauseEvery : '50', // varlist
     pauseTimer : '1.2,1.8,2,2.4,2.8', // varlist
     timeout : 5,
-    timeoutOnEnd : '0.8', // varlist
-    maxThreads : 1,
+    timeoutOnEnd : '0.2,0.3,0.4', // varlist
+    maxThreads : 4,
     imgLoaderTimeout : 25,
-    imgLoaderMaxThreads : 3,
+    imgLoaderMaxThreads : 6,
 }
+
+// defaults before 1.3.2 (about one page per second); settings still on them are moved to the new defaults
+KellyLoadDocControll.oldThreadDefaults = {timeoutOnEnd : '0.8', maxThreads : 1, imgLoaderMaxThreads : 3};
 
 KellyLoadDocControll.validateCfg = function(data) {
     
     if (!data.coptions.recorderThread) data.coptions.recorderThread = {};
+    
+    var thread = data.coptions.recorderThread, oldDefaults = KellyLoadDocControll.oldThreadDefaults;
+    for (var k in oldDefaults) {
+        if (typeof thread[k] != 'undefined' && String(thread[k]) === String(oldDefaults[k])) thread[k] = KellyLoadDocControll.threadDefaults[k];
+    }
+    
     for (var k in KellyLoadDocControll.threadDefaults){
         if (typeof data.coptions.recorderThread[k] == 'undefined') data.coptions.recorderThread[k] = KellyLoadDocControll.threadDefaults[k];          
     }
