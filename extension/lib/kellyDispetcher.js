@@ -377,6 +377,52 @@ var KellyEDispetcher = new Object;
             
             return true;
             
+        } else if (request.method == 'downloads.erase') {
+            
+            // removes a finished download from the browser's download list (the file stays on disk)
+            KellyTools.getBrowser().downloads.erase({id : request.downloadId}, function() {
+                if (KellyEDispetcher.api.runtime.lastError) response.error = KellyEDispetcher.api.runtime.lastError.message;
+                if (callback) callback(response);
+            });
+            
+            return true;
+            
+        } else if (request.method == 'downloads.locateFolder') {
+            
+            // finds the last finished download saved into request.folder (relative to the browser's download folder)
+            // and returns the absolute path of that folder, so the user can see where files go
+            
+            response.path = false;
+            response.downloadId = false;
+            
+            var folderRegExp = request.folder ? KellyTools.folderPatchToRegularExpression(request.folder) : '';
+            if (!folderRegExp) {
+                if (callback) callback(response);
+                return;
+            }
+            
+            folderRegExp = '(\\\\|/)' + folderRegExp + '(\\\\|/)'; // whole folder names only
+            
+            KellyTools.getBrowser().downloads.search({filenameRegex : folderRegExp, state : 'complete', orderBy : ['-startTime'], limit : 1}, function(result) {
+                
+                if (!KellyEDispetcher.api.runtime.lastError && result && result.length) {
+                    
+                    var match = new RegExp(folderRegExp).exec(result[0].filename);
+                    if (match) response.path = result[0].filename.substring(0, match.index + match[0].length);
+                    response.downloadId = result[0].id;
+                }
+                
+                if (callback) callback(response);
+            });
+            
+            return true;
+            
+        } else if (request.method == 'downloads.showFolder') {
+            
+            // opens the system file manager: at a downloaded file if known, otherwise at the browser's download folder
+            if (request.downloadId) KellyTools.getBrowser().downloads.show(request.downloadId);
+            else KellyTools.getBrowser().downloads.showDefaultFolder();
+            
         } else if (request.method == "isDownloadSupported") {
             
             response.isDownloadSupported =  KellyEDispetcher.isDownloadSupported();

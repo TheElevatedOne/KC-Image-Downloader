@@ -6,6 +6,7 @@ function KellyLoadDocControll(cfg)
     
     this.storage = false;
     this.filtered = false; 
+    this.items = false;
     
     var stage = 'off'; // step 1. - loadDoc - download data from related links / step 2. - loadImg - check proportions for loaded images from related doc
     var pause = false;
@@ -53,6 +54,7 @@ function KellyLoadDocControll(cfg)
         
         if (cfg.storage) handler.storage = cfg.storage;
         if (cfg.filtered) handler.filtered = cfg.filtered;
+        if (cfg.items) handler.items = cfg.items; // explicit item list (retry of failed documents) instead of the filtered selection
                  
         handler.threadOptions = cfg.threadOptions && typeof cfg.threadOptions['pauseEvery'] != 'undefined' ? cfg.threadOptions : KellyLoadDocControll.threadDefaults;
         handler.thread = new KellyThreadWork(handler.threadOptions);
@@ -425,10 +427,10 @@ function KellyLoadDocControll(cfg)
         
         stage = 'loadDoc';
         
-        var items = handler.storage.items;
+        var items = handler.items ? handler.items : handler.filtered.map(function(index) { return handler.storage.items[index]; });
         
-        for (var i = 0; i < handler.filtered.length; i++) {
-            var item = items[handler.filtered[i]];
+        for (var i = 0; i < items.length; i++) {
+            var item = items[i];
             if (item.relatedDoc && handler.docs.indexOf(item.relatedDoc) == -1) {
                 
                 handler.srcs.push(item.pImage);
@@ -443,7 +445,7 @@ function KellyLoadDocControll(cfg)
             }
         }
         
-        handler.log('Start processing documents ' + handler.docs.length + ' from selected ' + handler.filtered.length);
+        handler.log('Start processing documents ' + handler.docs.length + ' from selected ' + items.length);
         handler.updateState('run');
         
         handler.thread.setEvent('onEnd', handler.onDownloadDocEnd);

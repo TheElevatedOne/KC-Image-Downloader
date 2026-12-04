@@ -211,6 +211,7 @@ function KellyGrabber(cfg) {
             itemsList : '',
             invertNumeration : true,
             skipDownloaded : false,
+            eraseFinished : false,
             animationFormat : 'gif',
             titleUpdate : true,
             keepAliveTimer : true,
@@ -308,6 +309,33 @@ function KellyGrabber(cfg) {
         }
     }
     
+    // extensions can only save inside the browser's download folder; show the real path of the base folder
+    // (taken from the last file saved there) so it's clear where the files end up
+    
+    var folderLocation = {downloadId : false};
+    
+    function updateFolderLocation() {
+        
+        var locationEl = handler.container ? KellyTools.getElementByClass(handler.container, className + '-baseFolder-location') : false;
+        if (!locationEl) return;
+        
+        var folder = options.baseFolder;
+        var unknownText = lng.s('', 'grabber_folder_relative', {FOLDER : folder ? folder : '.'});
+        
+        locationEl.innerText = unknownText;
+        folderLocation.downloadId = false;
+        
+        if (!folder) return;
+        
+        KellyTools.getBrowser().runtime.sendMessage({method : 'downloads.locateFolder', folder : folder}, function(response) {
+            
+            if (!response || options.baseFolder != folder) return;
+            
+            folderLocation.downloadId = response.downloadId;
+            locationEl.innerText = response.path ? lng.s('', 'grabber_folder_saves_to', {PATH : response.path}) : unknownText;
+        });
+    }
+    
     function delayUpdateOptionsEvent() {
         if (!events.onOptionsUpdate) return;
 
@@ -340,7 +368,7 @@ function KellyGrabber(cfg) {
         };
        
         if (!options.baseFolder) {
-            handler.setBaseFolder(fav.getGlobal('env').profile + '/Downloads');
+            handler.setBaseFolder(KellyFavStorageManager.defaultDownloadFolder(fav.getGlobal('env').profile));
         }
         
         var htmlAnimSelect = '';
@@ -358,6 +386,10 @@ function KellyGrabber(cfg) {
                         <span>' + lng.s('Основная директория', 'grabber_common_folder') + '</span>\
                     </td><td>\
                         <input type="text" placeholder="' + lng.s('Директория', 'folder') + '" class="' + className + '-controll-baseFolder" value="' + options.baseFolder + '">\
+                    </td></tr>\
+                    <tr class="' + className + '-baseFolder-location-tr"><td colspan="2">\
+                        <span class="' + className + '-baseFolder-location"></span> \
+                        <a href="#" class="' + className + '-baseFolder-open">' + lng.s('Open folder', 'grabber_open_folder') + '</a>\
                     </td></tr>\
                     <tr><td>\
                         <span class="' + className + '-controll-range">\
@@ -414,6 +446,11 @@ function KellyGrabber(cfg) {
                             ' + lng.s('Пропускать уже скачанные в директорию (по истории загрузок)', 'grabber_skip_downloaded') + '\
                         </label>\
                     </td></tr>\
+                    <tr class="' + extendedClass + ' ' + extendedClass + '-eraseFinished' + extShown + '"><td colspan="2">\
+                        <label><input type="checkbox" class="' + className + '-eraseFinished" data-option="eraseFinished" ' + (options.eraseFinished ? 'checked' : '') + '>\
+                            ' + lng.s('Remove finished files from the browser download list', 'grabber_erase_finished') + '\
+                        </label>\
+                    </td></tr>\
                     <tr class="' + extendedClass + ' ' + extendedClass + '-grabber_threads_num' + extShown + '"><td>\
                         <span>' + lng.s('Количество потоков', 'grabber_threads_num') + '</span>\
                     </td><td>\
@@ -442,6 +479,7 @@ function KellyGrabber(cfg) {
                     </td></tr>\
                     <tr class="' + className + '-error-wrap hidden"><td colspan="2">\
                         <a class="' + className + '-error-counter" href="#"></a>\
+                        <a class="' + className + '-error-retry" href="#">' + lng.s('Retry failed', 'grabber_retry_failed') + '</a>\
                     </td></tr>\
                 </table>\
             </div>\
@@ -452,6 +490,7 @@ function KellyGrabber(cfg) {
         errorProgress = {
             block : KellyTools.getElementByClass(handler.container, className + '-error-wrap'),
             counter : KellyTools.getElementByClass(handler.container, className + '-error-counter'),
+            retry : KellyTools.getElementByClass(handler.container, className + '-error-retry'),
             tooltip : false,
             rendered : false,
             maxErrorsShow : 1000,
@@ -537,6 +576,11 @@ function KellyGrabber(cfg) {
             return false;
         }        
                      
+        errorProgress.retry.onclick = function() {
+            handler.retryFailed();
+            return false;
+        }
+        
         var animationFormat = KellyTools.getElementByClass(handler.container, className + '-animationFormat');
         if (animationFormat) animationFormat.onchange = function() {
                 
@@ -552,10 +596,18 @@ function KellyGrabber(cfg) {
                 handler.updateCfg({ options : {baseFolder : this.value} });              
                 this.value = options.baseFolder;
                 
+                updateFolderLocation();
                 delayUpdateOptionsEvent();  
                 
                 return;
             };
+        
+        KellyTools.getElementByClass(handler.container, className + '-baseFolder-open').onclick = function() {
+            KellyTools.getBrowser().runtime.sendMessage({method : 'downloads.showFolder', downloadId : folderLocation.downloadId});
+            return false;
+        }
+        
+        updateFolderLocation();
         
         var rangeSwitches = handler.container.getElementsByClassName(className + '-controll-rangeSwitch');
         for (var i = 0; i < rangeSwitches.length; i++) {
@@ -657,7 +709,7 @@ function KellyGrabber(cfg) {
                 return;
             }  
             
-        var commonCheckbox = ['keepAliveTimer', 'titleUpdate', 'skipDownloaded', 'webpToPng'];
+        var commonCheckbox = ['keepAliveTimer', 'titleUpdate', 'skipDownloaded', 'eraseFinished', 'webpToPng'];
         for (var i = 0; i < commonCheckbox.length; i++) {
              var cbox = KellyTools.getElementByClass(handler.container, className + '-' + commonCheckbox[i]);
              if (cbox) cbox.onchange = function() {
@@ -788,6 +840,12 @@ function KellyGrabber(cfg) {
             return false;
         });
 
+        handler.addControllEl('save_as_aria2', lng.s('Save as aria2 list', 'grabber_save_as_aria2'), function() {
+    
+            handler.exportAria2();            
+            return false;
+        });
+
         var logBtn = handler.addControllEl('save_log', lng.s('Скачать лог', 'grabber_save_log'), function() {
         
             downloadLog();            
@@ -866,6 +924,7 @@ function KellyGrabber(cfg) {
                 }
                 
                 errorProgress.counter.innerText = lng.s('Ошибки загрузки : __ERRORSNUM__', 'grabber_errors_counter', {ERRORSNUM : failItems.length});                
+                if (errorProgress.retry) errorProgress.retry.style.display = mode == 'download' ? 'none' : '';
                 errorProgress.updateTooltip();
                 
             } else {
@@ -1289,6 +1348,10 @@ function KellyGrabber(cfg) {
                  
                 downloadItem.downloadDelta = downloadDelta;
                 downloadItem.workedout = true;
+                
+                if (!error && options.eraseFinished && downloadDelta.state.current == 'complete') {
+                    KellyTools.getBrowser().runtime.sendMessage({method : 'downloads.erase', downloadId : downloadDelta.id});
+                }
                       
                 if (error) {
                     
@@ -2411,6 +2474,45 @@ function KellyGrabber(cfg) {
         fav.getDownloadManager().createAndDownloadFile(format == 'txt' ? storageTxt : JSON.stringify(storage), fname);        
     }
     
+    // input file for aria2c (https://aria2.github.io): every selected item that isn't downloaded yet, with the
+    // same sub folders and names as the built-in downloader. Run: aria2c -i <file> -d <target folder>
+    
+    this.exportAria2 = function() {
+        
+        if (mode != 'wait' || !downloads.length) return false;
+        
+        updateAcceptItems();
+        
+        var list = '', count = 0;
+        var baseFolder = options.baseFolder ? options.baseFolder + '/' : '';
+        
+        for (var i = 0; i < downloads.length; i++) {
+            
+            var state = handler.getDownloadItemState(downloads[i]);
+            if (state == 'skip' || state == 'complete') continue;
+            
+            var ditem = handler.initDownloadItemFile(downloads[i]);
+            if (!ditem || typeof ditem.url != 'string' || ditem.url.indexOf('http') !== 0) continue;
+            
+            list += ditem.url + "\n";
+            list += "  out=" + baseFolder + ditem.filename + (ditem.ext ? '.' + ditem.ext : '') + "\n";
+            if (ditem.item.referrer) list += "  referer=" + ditem.item.referrer + "\n";
+            count++;
+        }
+        
+        if (!count) {
+            showNotice('grabber_aria2_empty', 1);
+            return false;
+        }
+        
+        list = "# KC Image Downloader - " + count + " files\n" +
+               "# aria2c -i this-file.txt -d ~/Pictures -j 2 -c\n\n" + list;
+        
+        var fname = KellyTools.validateFolderPath(baseFolder + 'aria2_' + KellyTools.getTimeStamp() + '.txt');
+        handler.createAndDownloadFile(list, fname, 'text/plain');
+        return true;
+    }
+    
     this.addDownloadWork = function() {
         
         if (mode != 'download') return false;
@@ -2573,6 +2675,18 @@ function KellyGrabber(cfg) {
             
             resetItem(downloads[i]);
         }        
+    }
+    
+    // download again only what isn't complete yet (failed, timed out or never started); finished items keep their state
+    this.retryFailed = function() {
+        
+        if (mode != 'wait' || !downloads.length) return false;
+        
+        downloadsOffset = 0;
+        if (!handler.download()) return false;
+        
+        updateContinue(true);
+        return true;
     }
     
     this.download = function(keepLog) {

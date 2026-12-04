@@ -530,7 +530,7 @@ KellyDPage.showAdditionFilters = function() {
                          <div class="' + cl + '-downloader-progressbar-line ' + cl + '-downloader-progressbar-line-err" style="width: 0px;"></div>\
                          <div class="' + cl + '-downloader-progressbar-state"></div>\
                      </div>';
-            html += '<div class="' + cl + '-downloader-errors hidden"><a href="#" class="' + cl + '-downloader-errors-counter"></a></div>';
+            html += '<div class="' + cl + '-downloader-errors hidden"><a href="#" class="' + cl + '-downloader-errors-counter"></a> <a href="#" class="' + cl + '-downloader-errors-retry">' + KellyLoc.s('Retry failed', 'recorder_retry_failed') + '</a></div>';
             
         html += '</div>';
     html += '</div>';  
@@ -571,6 +571,30 @@ KellyDPage.showAdditionFilters = function() {
     
     KellyDPage.aDProgress.errorCounter.onclick = function() {
         KellyDPage.aDProgress.showErrorList();
+        return false;
+    }
+    
+    // load the related documents again only for the items whose document failed to load last time
+    KellyTools.getElementByClass(KellyDPage.commonFilters, cl + '-downloader-errors-retry').onclick = function() {
+        
+        var docLoader = KellyDPage.aDProgress.docLoader;
+        if (K_FAV.dataFilterLock || !KellyDPage.aDProgress.errorItems.length) return false;
+        if (docLoader && docLoader.getCurrentStage() != 'off' && !docLoader.isPaused()) return false;
+        
+        var errorCatIds = [];
+        for (var key in KellyDPage.cats) {
+            if (key.indexOf('loadDocError') === 0 && KellyDPage.cats[key].id) errorCatIds.push(KellyDPage.cats[key].id);
+        }
+        
+        var retryItems = KellyDPage.aDProgress.errorItems.slice();
+        if (docLoader && docLoader.isPaused()) docLoader.stop();
+        
+        retryItems.forEach(function(item) {
+            if (item.categoryId) item.categoryId = item.categoryId.filter(function(id) { return errorCatIds.indexOf(id) == -1; });
+        });
+        
+        KellyDPage.aDProgress.retryItems = retryItems;
+        KellyTools.getElementByClass(KellyDPage.commonFilters, cl + '-related-links').onclick();
         return false;
     }
     
@@ -674,10 +698,14 @@ KellyDPage.showAdditionFilters = function() {
         if (K_FAV.dataFilterLock) return false;                
         K_FAV.dataFilterLock =  {message : KellyLoc.s('', 'recorder_load_beasy'), context : 'loadRelatedDoc'};  
         
+        var retryItems = KellyDPage.aDProgress.retryItems || false;
+        KellyDPage.aDProgress.retryItems = false;
+        
         KellyDPage.aDProgress.set({resetErrors : true});
         KellyDPage.aDProgress.docLoader = new KellyLoadDocControll({
                 storage : KellyDPage.storage, 
                 filtered : K_FAV.getGlobal('filtered'), 
+                items : retryItems, 
                 threadOptions : KellyDPage.storage.coptions.recorderThread,
         });
         

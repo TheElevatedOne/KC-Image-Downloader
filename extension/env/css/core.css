@@ -1798,6 +1798,20 @@ p.__BASECLASS__-options-notice {
     font-weight: bold;
 }
 
+.__BASECLASS__-downloader-error-wrap .__BASECLASS__-downloader-error-retry {
+    display: inline-block;
+    height: 32px;
+    line-height: 32px;
+    margin-left: 12px;
+    font-weight: bold;
+}
+
+.__BASECLASS__-downloader-baseFolder-location-tr td {
+    font-size: 12px;
+    word-break: break-all;
+    padding-bottom: 6px;
+}
+
 .__BASECLASS__-downloader-error-list p {
     margin: 0;
     padding: 0px;

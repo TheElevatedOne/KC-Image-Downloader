@@ -1165,5 +1165,29 @@
     },
     "tweek_twitter_18w":{  
         "message":"[Twitter] Disable blur & content warnings"
+    },
+    "recorder_retry_failed":{
+        "message":"Retry failed"
+    },
+    "grabber_retry_failed":{
+        "message":"Retry failed"
+    },
+    "grabber_open_folder":{
+        "message":"Open folder"
+    },
+    "grabber_folder_relative":{
+        "message":"Saved to __FOLDER__ inside the browser's download folder (change that folder in the browser settings; extensions can't save anywhere else)"
+    },
+    "grabber_folder_saves_to":{
+        "message":"Saves to: __PATH__"
+    },
+    "grabber_erase_finished":{
+        "message":"Remove finished files from the browser download list (the files stay; \"Skip already downloaded\" can't see them then)"
+    },
+    "grabber_save_as_aria2":{
+        "message":"Save as aria2 list"
+    },
+    "grabber_aria2_empty":{
+        "message":"Nothing left to download: every selected item is already downloaded"
     }
 }

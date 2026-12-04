@@ -1342,11 +1342,16 @@ function KellyFavStorageManager(cfg) {
             
             data.coptions.grabber = {
                 nameTemplate : '#number#_#filename#', // '#category_1#/#number#_#filename#'
-                baseFolder : env.profile + '/' + 'Downloads',
+                baseFolder : KellyFavStorageManager.defaultDownloadFolder(env.profile),
                 invertNumeration : true,
                 quality : 'hd',
                 skipDownloaded : false,
             };
+        }
+        
+        // the old default ("recorder/Downloads") said nothing about where the files come from
+        if (env.profile == 'recorder' && data.coptions.grabber.baseFolder == 'recorder/Downloads') {
+            data.coptions.grabber.baseFolder = KellyFavStorageManager.defaultDownloadFolder(env.profile);
         }
         
         if (!data.coptions.grid)  {
@@ -1671,4 +1676,9 @@ function KellyFavStorageManager(cfg) {
     }
     
     constructor(cfg);
+}
+
+// download folder, relative to the browser's download folder (extensions can't save anywhere else)
+KellyFavStorageManager.defaultDownloadFolder = function(profile) {
+    return profile == 'recorder' ? 'KC Image Downloader' : profile + '/Downloads';
 }
