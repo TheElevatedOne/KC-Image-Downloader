@@ -516,9 +516,9 @@ function KellyPageWatchdog(cfg)
         if (!notice) return;        
         if (handler.noticeTxt.length > 0) {            
             notice.innerText = handler.noticeTxt;
-            notice.style.display = 'block';            
+            notice.setAttribute('data-shown', '1');            
         } else {
-            notice.style.display = 'none';
+            notice.setAttribute('data-shown', '0');
         }
     }
         
@@ -627,7 +627,7 @@ function KellyPageWatchdog(cfg)
                 
                 KellyTools.addCss(KellyTools.generateUniqId('kelly-recorder-css'), KellyTools.replaceAll(request.data.loadedData, '__UNIQID__', handler.recorder.id)); 
 
-                KellyTools.setHTMLData(handler.recorder, 'REC<div id="' + handler.recorder.id + '-num">' + imagesNum + '</div><div id="' + handler.recorder.id + '-notice">' + handler.noticeTxt +'</div>');
+                KellyTools.setHTMLData(handler.recorder, 'REC<div id="' + handler.recorder.id + '-num">' + imagesNum + '</div><div id="' + handler.recorder.id + '-notice" data-shown="' + (handler.noticeTxt ? 1 : 0) + '">' + handler.noticeTxt +'</div>');
                 
                 handler.recorder.onclick = function() { delayAddImages();}
                 document.body.appendChild(handler.recorder);
