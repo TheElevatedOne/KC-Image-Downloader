@@ -86,6 +86,7 @@
                 "lib/recorder/filters/bsky.js",
                 "lib/recorder/filters/9gag.js",
                 "lib/recorder/filters/hfoundry.js",
+                "lib/recorder/filters/furaffinity.js",
                 "lib/recorder/filters/yandex.js",
                 "lib/recorder/filters/discord.js",
                 "lib/recorder/filters/wix.js",

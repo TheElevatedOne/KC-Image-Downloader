@@ -25,7 +25,7 @@ proportions or URL. On supported sites it picks the original image instead of th
   is kept in extension storage, so it survives the browser suspending the background worker.
 - **Several tabs at once** – the **+** button collects from the tabs to the left, to the right, or all tabs.
 - **Originals instead of previews** – site filters for Twitter/X, Pixiv, Pinterest, DeviantArt, ArtStation, Reddit,
-  Bluesky, Instagram, Flickr, Kemono/Coomer/Pawchive, e-hentai, Hentai Foundry, 9GAG, Discord, VK, Pikabu, Yandex and more
+  Bluesky, Instagram, Flickr, Kemono/Coomer/Pawchive, e-hentai, Hentai Foundry, Fur Affinity, 9GAG, Discord, VK, Pikabu, Yandex and more
   ([`extension/lib/recorder/filters/`](extension/lib/recorder/filters/)). Sites built with Wix, on any domain, get
   the full-size upload instead of the blurred placeholder or resized copy that the page shows.
 - **Load related documents** – when a page only shows thumbnails, the downloader can open the page each thumbnail
@@ -137,7 +137,8 @@ need a small filter script. Both are described in
 - One cross-browser Manifest V3 `manifest.json`, no Windows `.bat` merge step; `build.sh` makes the zips.
 - Recording no longer loses messages when Chrome wakes the suspended service worker.
 - Twitter filter works on `x.com`; Kemono/Coomer filter covers `kemono.cr`, `coomer.st`, `coomer.su` and the
-  `pawchive.pw` clone.
+  `pawchive.pw` clone, with per-site rate limits and `?f=` file names.
+- New Fur Affinity filter: gallery, favorites and search thumbnails get the original from the submission page.
 - English only: the Russian translation was removed, and Russian messages that were hardcoded in the popup,
   downloader and storage manager are now in English.
 - Light theme recoloured to match the dark one, square corners everywhere, system font in the popup, theme
