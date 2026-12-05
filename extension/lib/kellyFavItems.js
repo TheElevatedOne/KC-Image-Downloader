@@ -4375,7 +4375,11 @@ function KellyFavItems(cfg)
                
                     // called only on changes in profile list
                     
-                    if (!request.isCfg && dbName == request.dbName) { 
+                    // recorder downloader tabs are separate sessions: each keeps the images it opened with, even though
+                    // all of them save their last state to the same "default" profile
+                    var recorderSession = env.profile == 'recorder' && fav.coptions.storage == 'default';
+                    
+                    if (!request.isCfg && dbName == request.dbName && !recorderSession) { 
                         handler.showUpdateStorageDialog(request);
                     }
                     
