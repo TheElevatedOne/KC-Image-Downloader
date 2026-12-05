@@ -88,8 +88,8 @@ on addons.mozilla.org. One-time setup:
 ```
 
 ```text
-dist/kc-image-downloader-1.3.5-chrome.zip
-dist/kc-image-downloader-1.3.5-firefox.zip
+dist/kc-image-downloader-1.3.6-chrome.zip
+dist/kc-image-downloader-1.3.6-firefox.zip
 ```
 
 The script checks that every script in `extension/manifest.json` exists, runs `node --check` on all JavaScript when
