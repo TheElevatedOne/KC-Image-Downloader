@@ -36,7 +36,7 @@ proportions or URL. On supported sites it picks the original image instead of th
 
 ## Requirements
 
-- Chrome, Chromium, Edge, Brave or Opera **121+**, or Firefox **128+** (ESR or newer).
+- Chrome, Chromium, Edge, Brave or Opera **121+**, or Firefox **140+** (ESR or newer).
 - To build the zips: `bash` and `zip`. `node` is optional and is only used to syntax-check the scripts.
 
 ## Install
