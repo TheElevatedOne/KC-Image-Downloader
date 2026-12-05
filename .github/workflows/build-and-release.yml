@@ -9,6 +9,11 @@ on:
     tags:
       - '*'
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Existing tag to (re)publish the release for, e.g. after Mozilla approved a timed-out signing'
+        required: false
+        default: ''
 
 jobs:
   build:
@@ -25,6 +30,15 @@ jobs:
     steps:
     - name: Check-out repository
       uses: actions/checkout@v7
+      with:
+        ref: ${{ inputs.release_tag || github.ref }}
+
+    # helper scripts come from the commit this workflow runs from (an older tag may not have them)
+    - name: Check-out CI scripts
+      uses: actions/checkout@v7
+      with:
+        path: ci-tools
+        sparse-checkout: .github/scripts
 
     - name: Set up Node
       uses: actions/setup-node@v7
@@ -43,10 +57,19 @@ jobs:
 
     - name: Sign Firefox build (unlisted)
       if: env.AMO_JWT_ISSUER != '' && env.AMO_JWT_SECRET != ''
+      timeout-minutes: 130
       run: |
-        npx --yes web-ext@8 sign --source-dir dist/firefox --channel unlisted \
-          --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir dist/signed
-        mv dist/signed/*.xpi "dist/kc-image-downloader-${{ steps.getversion.outputs.version }}-firefox.xpi"
+        version="${{ steps.getversion.outputs.version }}"
+        xpi="dist/kc-image-downloader-$version-firefox.xpi"
+        guid="$(node -p "require('./dist/firefox/manifest.json').browser_specific_settings.gecko.id")"
+        # Mozilla's approval can take longer than web-ext's wait; a version can be uploaded only once, so when
+        # signing times out or the version already exists, wait for that upload and download it from the API
+        if npx --yes web-ext@8 sign --source-dir dist/firefox --channel unlisted --approval-timeout 3600000 \
+             --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" --artifacts-dir dist/signed; then
+          mv dist/signed/*.xpi "$xpi"
+        else
+          node ci-tools/.github/scripts/amo-download.mjs "$guid" "$version" "$xpi" 60
+        fi
 
     - name: Upload build
       uses: actions/upload-artifact@v7
@@ -58,7 +81,7 @@ jobs:
         if-no-files-found: error
 
     - name: Create Github Release
-      if: startsWith(github.ref, 'refs/tags/')
+      if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
       uses: ncipollo/release-action@v1.20.0
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -67,6 +90,5 @@ jobs:
         replacesArtifacts: false
         name: v${{ steps.getversion.outputs.version }} - KC Image Downloader
         allowUpdates: true
-        tag: ${{ github.ref_name }}
-        commit: ${{ github.sha }}
+        tag: ${{ inputs.release_tag || github.ref_name }}
         omitBody: true
