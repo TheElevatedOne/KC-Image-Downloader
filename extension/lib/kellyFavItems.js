@@ -2309,6 +2309,16 @@ function KellyFavItems(cfg)
                         
                         if (env.events.onBeforeDownloadValidate) return env.events.onBeforeDownloadValidate(handler, responseArrayBuffer, responseContentType, requestUrl, onReady);                        
                     },
+                    
+                    onGetRateLimit : function(handler) {
+                        
+                        if (env.events.onGetRateLimit) return env.events.onGetRateLimit(handler);
+                    },
+                    
+                    onGetFileName : function(handler, url) {
+                        
+                        if (env.events.onGetFileName) return env.events.onGetFileName(handler, url);
+                    },
                 }
             })
             

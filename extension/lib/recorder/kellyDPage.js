@@ -1170,6 +1170,16 @@ KellyDPage.init = function() {
          return KellyDPage.defaultPageParser.filterCallback('onBeforeDownloadValidate', {dm : handler, arrayBuffer : arrayBuffer, contentType : contentType, url : urlOrig, onReady : onReady}, true);         
      }
      
+     KellyDPage.env.events.onGetRateLimit = function(handler) {
+         
+         return KellyDPage.defaultPageParser.filterCallback('getRateLimit', {dm : handler}, true);
+     }
+     
+     KellyDPage.env.events.onGetFileName = function(handler, url) {
+         
+         return KellyDPage.defaultPageParser.filterCallback('getDownloadFileName', {dm : handler, url : url}, true);
+     }
+     
      KellyDPage.env.events.onDisplayBlock = function(mode, action, oldMode) {
          
          var downloadButton = KellyDPage.commonFilters ? KellyTools.getElementByClass(KellyDPage.commonFilters, KellyDPage.env.className + '-Main-download-btn') : false;

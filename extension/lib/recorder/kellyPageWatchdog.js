@@ -510,7 +510,7 @@ function KellyPageWatchdog(cfg)
     } 
 
     this.notice = function(txt) { 
-        var notice = document.getElementById(handler.recorder.id + '-notice');
+        var notice = getRecorderEl('-notice');
         handler.noticeTxt = (typeof txt == 'string' && txt.length > 0) ? txt : '';
 
         if (!notice) return;        
@@ -597,7 +597,7 @@ function KellyPageWatchdog(cfg)
         } else if (request.method == "stopTabRecord") {
             
             if (handler.observer) handler.observer.disconnect();
-            if (handler.recorder) handler.recorder.parentElement.removeChild(handler.recorder);
+            if (handler.recorder && handler.recorder.parentNode) handler.recorder.parentNode.removeChild(handler.recorder);
             
             handler.observer = false;
             handler.recorder = false;
@@ -609,28 +609,65 @@ function KellyPageWatchdog(cfg)
         }
     }
     
+    // the floating REC counter lives in a shadow root (page CSS can't reach it) on a custom element attached to <html>,
+    // outside <body>: sites that swap the page body or <head> on navigation (htmx, pjax - pawchive) can't remove it
+    
+    function getRecorderEl(suffix) {
+        return handler.recorderRoot ? handler.recorderRoot.getElementById(handler.recorderId + suffix) : null;
+    }
+    
     function showRecorder(imagesNum) {
         
         if (handler.recorder) {
             
-            document.getElementById(handler.recorder.id + '-num').innerText = imagesNum;
+            if (!handler.recorder.isConnected) document.documentElement.appendChild(handler.recorder);
+            
+            var num = getRecorderEl('-num');
+            if (num) num.textContent = imagesNum;
             
         } else {
             
-            if (handler.observer === false) return;
+            if (handler.observer === false || handler.recorderLoading) return;
+            handler.recorderLoading = true;
             
             KellyTools.getBrowser().runtime.sendMessage({method: "getResources", items : ['recorder']}, function(request) {
-                if (!request || !request.data.loadedData) return false; 
                 
-                handler.recorder = document.createElement('div');
-                handler.recorder.id = KellyTools.generateUniqId('kelly-recorder');
+                handler.recorderLoading = false;
+                if (!request || !request.data.loadedData || handler.recorder || handler.observer === false) return false; 
                 
-                KellyTools.addCss(KellyTools.generateUniqId('kelly-recorder-css'), KellyTools.replaceAll(request.data.loadedData, '__UNIQID__', handler.recorder.id)); 
-
-                KellyTools.setHTMLData(handler.recorder, 'REC<div id="' + handler.recorder.id + '-num">' + imagesNum + '</div><div id="' + handler.recorder.id + '-notice" data-shown="' + (handler.noticeTxt ? 1 : 0) + '">' + handler.noticeTxt +'</div>');
+                var id = KellyTools.generateUniqId('kelly-recorder');
+                var host = document.createElement('kc-image-downloader-rec');
+                    host.style.setProperty('all', 'initial', 'important');
+                    
+                var root = host.attachShadow({mode : 'open'});
                 
-                handler.recorder.onclick = function() { delayAddImages();}
-                document.body.appendChild(handler.recorder);
+                var style = document.createElement('style');
+                    style.textContent = KellyTools.replaceAll(request.data.loadedData, '__UNIQID__', id);
+                
+                var box = document.createElement('div');
+                    box.id = id;
+                    box.appendChild(document.createTextNode('REC'));
+                    box.onclick = function() { delayAddImages(); }
+                
+                var num = document.createElement('div');
+                    num.id = id + '-num';
+                    num.textContent = imagesNum;
+                    
+                var notice = document.createElement('div');
+                    notice.id = id + '-notice';
+                    notice.setAttribute('data-shown', handler.noticeTxt ? '1' : '0');
+                    notice.textContent = handler.noticeTxt;
+                    
+                box.appendChild(num);
+                box.appendChild(notice);
+                root.appendChild(style);
+                root.appendChild(box);
+                
+                handler.recorder = host;
+                handler.recorderRoot = root;
+                handler.recorderId = id;
+                
+                document.documentElement.appendChild(host);
             });
         }
     }

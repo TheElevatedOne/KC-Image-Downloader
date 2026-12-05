@@ -88,6 +88,20 @@ function KellyGrabber(cfg) {
         onBeforeDownloadValidate : false,
         
         /*
+            onGetFileName(handler, url) - file name (without extension) the site wants for this url, used for #filename#;
+            return a string, or nothing to take the name from the url path
+        */
+        
+        onGetFileName : false,
+        
+        /*
+            onGetRateLimit(handler) - {maxDownloadsAtTime, interval} the site tolerates; caps the user's settings
+            while downloading (sites like pawchive block clients that go faster)
+        */
+        
+        onGetRateLimit : false,
+        
+        /*
             onDownloadEnd(downloadItem) - download of downloadItem ended
             
             if setted downloadItem.error - last error message for item, empty if complete without errors 
@@ -334,6 +348,20 @@ function KellyGrabber(cfg) {
             folderLocation.downloadId = response.downloadId;
             locationEl.innerText = response.path ? lng.s('', 'grabber_folder_saves_to', {PATH : response.path}) : unknownText;
         });
+    }
+    
+    // user settings, capped by what the site tolerates (onGetRateLimit)
+    function getRateLimit() {
+        
+        var limit = {maxDownloadsAtTime : options.maxDownloadsAtTime, interval : options.interval};
+        var siteLimit = events.onGetRateLimit ? events.onGetRateLimit(handler) : false;
+        
+        if (siteLimit) {
+            if (siteLimit.maxDownloadsAtTime) limit.maxDownloadsAtTime = Math.min(limit.maxDownloadsAtTime, siteLimit.maxDownloadsAtTime);
+            if (siteLimit.interval) limit.interval = Math.max(limit.interval, siteLimit.interval);
+        }
+        
+        return limit;
     }
     
     function delayUpdateOptionsEvent() {
@@ -1426,7 +1454,7 @@ function KellyGrabber(cfg) {
                  KellyTools.getBrowser().runtime.sendMessage({
                     method: "alarm", 
                     name : "addDownloadWork",
-                    ms : options.interval * 1000,
+                    ms : getRateLimit().interval * 1000,
                 }, function(response) {
                     handler.addDownloadWork();                
                 });
@@ -1435,7 +1463,7 @@ function KellyGrabber(cfg) {
             
                 setTimeout(function() {                        
                     handler.addDownloadWork();
-                }, options.interval * 1000);
+                }, getRateLimit().interval * 1000);
             }
             
         }
@@ -1561,8 +1589,14 @@ function KellyGrabber(cfg) {
             var fullSize = options.quality == 'hd';     
             originalName = true;
             
-            var fileUrlName = KellyTools.getUrlFileName(ditem.url, true);
+            var fileUrlName = events.onGetFileName ? events.onGetFileName(handler, ditem.url) : false;
+            
+            if (typeof fileUrlName == 'string' && fileUrlName) {
+                fileUrlName = KellyGrabber.safeFileName(fileUrlName);
+            } else {
+                fileUrlName = KellyTools.getUrlFileName(ditem.url, true);
                 fileUrlName = KellyTools.val(fileUrlName, 'filename');
+            }
                 
             if (!fileUrlName) {
                 fileUrlName = 'default' + item.id; 
@@ -2564,9 +2598,10 @@ function KellyGrabber(cfg) {
         
         var searchWorkErrorsLimit = 20;
         var currentWork = handler.countCurrent('in_progress'); 
-        var newWorkNum = options.maxDownloadsAtTime - currentWork; 
+        var maxDownloadsAtTime = getRateLimit().maxDownloadsAtTime;
+        var newWorkNum = maxDownloadsAtTime - currentWork; 
         
-        if (currentWork >= options.maxDownloadsAtTime) {
+        if (currentWork >= maxDownloadsAtTime) {
             return;
         } 
         
@@ -2738,6 +2773,11 @@ KellyGrabber.REQUEST_FETCHBG = 2004;
 
 KellyGrabber.DOWNLOADID_GET_PROCESS = -1;
 KellyGrabber.DOWNLOADID_INACTIVE = false;
+
+// file name given by a site (any language), only characters that no file system allows are replaced
+KellyGrabber.safeFileName = function(name) {
+    return name.replace(/[\/\\:*?"<>|\x00-\x1f]/g, '_').replace(/^[\s.]+|[\s.]+$/g, '').substring(0, 128);
+}
 
 KellyGrabber.validateDriver = function(driver) {
             

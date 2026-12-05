@@ -61,6 +61,8 @@ blocking hook, returning anything other than `undefined` stops the other filters
 | `validateByDriver` | yes | `{item}` | return `false` to drop an item |
 | `onBeforeParseImagesDocByDriver` / `parseImagesDocByDriver` | yes | `{thread}` | parse a loaded related document (`thread.response`), push results into `handler.imagesPool`, return `true` when handled |
 | `onBeforeDownloadValidate` | yes | `{dm, arrayBuffer, contentType, url, onReady}` | inspect or replace downloaded data before saving |
+| `getDownloadFileName` | yes | `{dm, url}` | file name without extension for `#filename#` (Kemono: the `?f=` parameter) |
+| `getRateLimit` | yes | `{dm}` | `{maxDownloadsAtTime, interval}` that caps the downloader settings for the recorded site |
 | `onInitDownloader`, `onInitDocLoader`, `onInitOptions`, `onImagesGridReady`, `onRecorderImagesShow`, `onUpdateImagesBlock` | no | varies | downloader page UI events |
 
 A filter without `manifest.host` runs on every site; `wix.js` uses that to match Wix images by their CDN URL.
