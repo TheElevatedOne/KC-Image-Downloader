@@ -57,24 +57,10 @@ KellyRecorderFilterFurAffinity.parseImagesDocByDriver = function(handler, data) 
     return true;
 }
 
-// Fur Affinity rate-limits scrapers; keep requests well spaced
+// submission pages load at the normal related-links speed; only the file downloads are spaced out
 KellyRecorderFilterFurAffinity.rateLimit = {
-    docThread : {maxThreads : 2, timeoutOnEnd : '0.8,1,1.2', pauseEvery : '40,50', pauseTimer : '4,6'},
-    imgLoaderMaxThreads : 2,
     download : {maxDownloadsAtTime : 2, interval : 1},
 };
-
-KellyRecorderFilterFurAffinity.onInitDocLoader = function(handler, data) {
-    if (!KellyRecorderFilterFurAffinity.isFA(handler)) return;
-
-    var limit = KellyRecorderFilterFurAffinity.rateLimit, threadOptions = {};
-    for (var k in data.docLoader.threadOptions) threadOptions[k] = data.docLoader.threadOptions[k];
-    for (var k in limit.docThread) threadOptions[k] = limit.docThread[k];
-    threadOptions.imgLoaderMaxThreads = Math.min(parseInt(threadOptions.imgLoaderMaxThreads) || 1, limit.imgLoaderMaxThreads);
-
-    data.docLoader.threadOptions = threadOptions;
-    data.docLoader.thread.updateCfg(threadOptions);
-}
 
 KellyRecorderFilterFurAffinity.getRateLimit = function(handler, data) {
     if (KellyRecorderFilterFurAffinity.isFA(handler)) return KellyRecorderFilterFurAffinity.rateLimit.download;
